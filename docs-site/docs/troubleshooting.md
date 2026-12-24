@@ -19,6 +19,45 @@ Confirm the web app is available at `http://localhost:18080`. If `web` is up
 but the page errors, check the browser console for failing `/api` calls — the
 web container proxies `/api` to the API container.
 
+### Port 18080 Is Already in Use
+
+`docker compose up` prints an error that contains `port is already allocated` or
+`address already in use`, and `docker compose ps` does not list `manor-web` as
+running. Find what holds the port:
+
+```bash
+docker ps --filter publish=18080   # another container
+lsof -nP -iTCP:18080 -sTCP:LISTEN  # another program, on macOS or Linux
+```
+
+On Windows, use `netstat -ano | findstr :18080`.
+
+Stop that service, or publish Manor AI on another port, for example 18081:
+
+1. In `docker-compose.yml`, change the host side (the left number) of the
+   `manor-web` port mapping:
+
+   ```yaml
+       ports:
+         - "18081:80"
+   ```
+
+2. In `.env`, change both URLs. They default to `http://localhost:18080`:
+
+   ```bash
+   APP_URL=http://localhost:18081
+   CORS_ALLOWED_ORIGINS=http://localhost:18081
+   ```
+
+3. Apply the change and open `http://localhost:18081`:
+
+   ```bash
+   docker compose up -d
+   ```
+
+If the error names a subnet or address pool instead of a port, see
+[Compose Network Conflicts](docker-compose.md#compose-network-conflicts).
+
 ## Login Fails
 
 Check:

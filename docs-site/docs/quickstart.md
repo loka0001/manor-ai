@@ -27,9 +27,15 @@ Install:
 | Dependency | Required version | Why it matters |
 | --- | --- | --- |
 | Docker Compose | v2 | Boots the self-hosted service stack |
-| Python | 3.11 or newer | Runs local scripts, checks, and development tools |
+| Python | 3.11 or newer; 3.12 for the development commands | Runs local scripts, checks, and development tools. Not needed for the Docker Compose path |
 | Node.js | 20 or newer | Builds the web app and documentation |
 | Git | Current stable | Clones and updates the repository |
+
+The Docker Compose path below runs Python inside the containers, so you can
+follow it without a local Python. To work on the code, install Python 3.12: the
+setup and test commands in
+[CONTRIBUTING.md](https://github.com/manor-os/manor-ai/blob/main/CONTRIBUTING.md)
+pass `--python 3.12`, while `requires-python` in `pyproject.toml` is `>=3.11`.
 
 > Change secrets before sharing a deployment. The default `.env.example` is for
 > local evaluation; internet-accessible deployments must set strong values for
@@ -110,7 +116,7 @@ Expected core services:
 | Agent does not answer | Model provider key, model name, and provider network access |
 | File or document errors | MinIO credentials and storage configuration |
 | Sandbox tool fails | Docker socket access and `SANDBOX_SERVICE_URL` |
-| Port already in use | Change the host port mapping in `docker-compose.yml` or stop the conflicting service |
+| Port already in use | See [Port 18080 is already in use](troubleshooting.md#port-18080-is-already-in-use) |
 
 ## Where To Go Next
 
