@@ -110,7 +110,7 @@ Expected core services:
 | Agent does not answer | Model provider key, model name, and provider network access |
 | File or document errors | MinIO credentials and storage configuration |
 | Sandbox tool fails | Docker socket access and `SANDBOX_SERVICE_URL` |
-| Port already in use | Change the host port mapping in `docker-compose.yml` or stop the conflicting service |
+| Port already in use | See [Port 18080 is already in use](troubleshooting.md#port-18080-is-already-in-use) |
 
 ## Where To Go Next
 
