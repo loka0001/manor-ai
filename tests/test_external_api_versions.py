@@ -72,6 +72,22 @@ def test_stale_pct_math() -> None:
     assert 0.4 < pct < 0.6, f"midway should be near 50%, got {pct:.2f}"
 
 
+@pytest.mark.parametrize(
+    ("eol_months", "today", "lifetime", "expected"),
+    [
+        (0, date(2020, 7, 1), 0, 0.0),  # no window: the guard, not a ZeroDivisionError
+        (12, date(2020, 1, 1), 360, 0.0),
+        (12, date(2020, 12, 26), 360, 1.0),  # 360 days after the release
+        (12, date(2021, 12, 21), 360, 2.0),
+    ],
+    ids=["no_window", "release_day", "at_eol", "past_eol"],
+)
+def test_stale_pct_edges(eol_months: int, today: date, lifetime: int, expected: float) -> None:
+    v = APIVersion(name="x", value="v1.0", released=date(2020, 1, 1), eol_months=eol_months)
+    assert v.lifetime_days() == lifetime
+    assert v.stale_pct(today) == expected
+
+
 # ── 2. Wrapper bindings — make sure no one re-pinned inline ────────
 
 

@@ -34,13 +34,22 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from packages.core.external_api_versions import ALL
 
 
+def _warn(message: str) -> None:
+    # stderr only: --json output on stdout must stay parseable.
+    print(message, file=sys.stderr)
+
+
 def _pct_env(name: str, default: int) -> float:
     raw = os.environ.get(name, "")
     try:
         v = int(raw) if raw else default
     except ValueError:
+        _warn(f"{name}={raw!r} is not an integer; using default {default}.")
         v = default
-    return max(0, min(100, v)) / 100.0
+    clamped = max(0, min(100, v))
+    if clamped != v:
+        _warn(f"{name}={v} is outside 0-100; using {clamped}.")
+    return clamped / 100.0
 
 
 WARN_PCT = _pct_env("API_VERSION_WARN_PCT", 60)
@@ -51,6 +60,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--json", action="store_true", help="emit JSON instead of text")
     args = parser.parse_args()
+
+    if WARN_PCT > FAIL_PCT:
+        _warn(f"warn ({WARN_PCT:.0%}) is above fail ({FAIL_PCT:.0%}); no pin will ever report WARN.")
 
     today = date.today()
     rows = []
