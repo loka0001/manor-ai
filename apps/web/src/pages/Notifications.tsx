@@ -101,45 +101,45 @@ const TYPE_ICONS: Record<string, ComponentType<IconProps>> = {
   error: IconError,
 };
 
-const TYPE_LABELS: Record<string, string> = {
-  task: "Task",
-  task_created: "Task created",
-  task_assigned: "Task assigned",
-  task_status_changed: "Task status changed",
-  task_updated: "Task updated",
-  task_succeeded: "Task completed",
-  task_failed: "Task failed",
-  task_hitl_requested: "Input needed",
-  task_hitl_reminder: "Input reminder",
-  task_retried: "Task retried",
-  task_sla_breach: "Task SLA breach",
-  task_overdue: "Task overdue",
-  sla_escalation: "SLA escalation",
-  proposal: "Proposal",
-  booking_confirmed: "Booking confirmed",
-  video: "Video",
-  image: "Image",
-  document: "Document",
-  agent: "Agent",
-  agent_message: "Agent message",
-  agent_initiative_update: "Agent initiative",
-  chat: "Chat",
-  channel_inbound_message: "Channel message",
-  workflow: "Workflow",
-  automation_paused: "Automation paused",
-  workspace_report: "Workspace update",
-  workspace_setup_required: "Workspace setup",
-  workspace_update_available: "Workspace update",
-  system_health: "System health",
-  daily_briefing: "Daily briefing",
-  workspace_digest: "Daily digest",
-  integration_account_issue: "Account needs attention",
-  system: "System",
-  warning: "Warning",
-  team_invite_received: "Team invitation",
-  team_invite_sent: "Invitation sent",
-  integration_shared: "Account shared",
-  error: "Error",
+const TYPE_LABEL_KEYS: Record<string, string> = {
+  task: "page.notifications.type.task",
+  task_created: "page.notifications.type.task_created",
+  task_assigned: "page.notifications.type.task_assigned",
+  task_status_changed: "page.notifications.type.task_status_changed",
+  task_updated: "page.notifications.type.task_updated",
+  task_succeeded: "page.notifications.type.task_succeeded",
+  task_failed: "page.notifications.type.task_failed",
+  task_hitl_requested: "page.notifications.type.task_hitl_requested",
+  task_hitl_reminder: "page.notifications.type.task_hitl_reminder",
+  task_retried: "page.notifications.type.task_retried",
+  task_sla_breach: "page.notifications.type.task_sla_breach",
+  task_overdue: "page.notifications.type.task_overdue",
+  sla_escalation: "page.notifications.type.sla_escalation",
+  proposal: "page.notifications.type.proposal",
+  booking_confirmed: "page.notifications.type.booking_confirmed",
+  video: "page.notifications.type.video",
+  image: "page.notifications.type.image",
+  document: "page.notifications.type.document",
+  agent: "page.notifications.type.agent",
+  agent_message: "page.notifications.type.agent_message",
+  agent_initiative_update: "page.notifications.type.agent_initiative_update",
+  chat: "page.notifications.type.chat",
+  channel_inbound_message: "page.notifications.type.channel_inbound_message",
+  workflow: "page.notifications.type.workflow",
+  automation_paused: "page.notifications.type.automation_paused",
+  workspace_report: "page.notifications.type.workspace_report",
+  workspace_setup_required: "page.notifications.type.workspace_setup_required",
+  workspace_update_available: "page.notifications.type.workspace_update_available",
+  system_health: "page.notifications.type.system_health",
+  daily_briefing: "page.notifications.type.daily_briefing",
+  workspace_digest: "page.notifications.type.workspace_digest",
+  integration_account_issue: "page.notifications.type.integration_account_issue",
+  system: "page.notifications.type.system",
+  warning: "page.notifications.type.warning",
+  team_invite_received: "page.notifications.type.team_invite_received",
+  team_invite_sent: "page.notifications.type.team_invite_sent",
+  integration_shared: "page.notifications.type.integration_shared",
+  error: "page.notifications.type.error",
 };
 
 function notificationTypeCategory(type: string): "task" | "agent" | "chat" | null {
@@ -150,7 +150,9 @@ function notificationTypeCategory(type: string): "task" | "agent" | "chat" | nul
 }
 
 function notificationTypeLabel(type: string): string {
-  return TYPE_LABELS[type] || type
+  const key = TYPE_LABEL_KEYS[type];
+  if (key) return t(key);
+  return type
     .split("_")
     .filter(Boolean)
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))

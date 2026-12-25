@@ -93,3 +93,26 @@ def test_ui_copy_is_not_written_in_capitals() -> None:
             and any(len(word) > 5 and all(char.isupper() for char in word) for word in re.split(r"[\s/+]+", value))
         ]
         assert shouting == [], f"{name}: {shouting}"
+
+
+def test_notification_type_labels_exist_in_all_locales() -> None:
+    notifications_source = (
+        ROOT / "apps" / "web" / "src" / "pages" / "Notifications.tsx"
+    ).read_text(encoding="utf-8")
+    referenced_keys = sorted(
+        set(re.findall(r'"(page\.notifications\.type\.[^"]+)"', notifications_source))
+    )
+
+    assert referenced_keys
+    assert "const TYPE_LABELS:" not in notifications_source
+    assert "if (key) return t(key);" in notifications_source
+
+    keys_by_locale = {locale: _locale_keys(locale) for locale in LOCALES}
+    expected = set(referenced_keys)
+    missing_by_locale = {
+        locale: sorted(expected - keys)
+        for locale, keys in keys_by_locale.items()
+        if expected - keys
+    }
+
+    assert missing_by_locale == {}
