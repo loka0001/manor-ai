@@ -31,16 +31,109 @@ def _import_continues(line: str) -> bool:
     return not (line.endswith(";") or IMPORT_END_RE.search(stripped))
 
 
+def _scan_lines(source: str) -> list[tuple[int, str, bool]]:
+    """Return `(lineno, stripped_line, starts_in_non_code)` while tracking JS/TS comments and strings.
+
+    `starts_in_non_code` is True when the line begins inside a block comment or a
+    multi-line string / template literal (outside `${...}` interpolation code),
+    so embedded snippets such as Python `import ...` inside e2e template literals
+    are not mistaken for top-level static JS/TS imports.
+    """
+    results: list[tuple[int, str, bool]] = []
+    in_block_comment = False
+    quote: str | None = None  # "'" or '"'
+    # Each entry in `template_expr_braces` represents an active template literal:
+    # `None` means currently inside template text; an `int` >= 0 means inside `${...}`
+    # with that many nested `{` braces open inside the expression.
+    template_expr_braces: list[int | None] = []
+
+    for lineno, raw in enumerate(source.splitlines(), 1):
+        starts_in_non_code = (
+            in_block_comment
+            or quote is not None
+            or (bool(template_expr_braces) and template_expr_braces[-1] is None)
+        )
+        results.append((lineno, raw.strip(), starts_in_non_code))
+
+        i = 0
+        n = len(raw)
+        while i < n:
+            ch = raw[i]
+            nxt = raw[i + 1] if i + 1 < n else ""
+
+            if in_block_comment:
+                if ch == "*" and nxt == "/":
+                    in_block_comment = False
+                    i += 2
+                else:
+                    i += 1
+                continue
+
+            if quote is not None:
+                if ch == "\\":
+                    i += 2
+                    continue
+                if ch == quote:
+                    quote = None
+                i += 1
+                continue
+
+            if template_expr_braces and template_expr_braces[-1] is None:
+                if ch == "\\":
+                    i += 2
+                    continue
+                if ch == "`":
+                    template_expr_braces.pop()
+                    i += 1
+                    continue
+                if ch == "$" and nxt == "{":
+                    template_expr_braces[-1] = 0
+                    i += 2
+                    continue
+                i += 1
+                continue
+
+            # Normal code (top-level or inside a template `${...}` expression)
+            if ch == "/" and nxt == "/":
+                break
+            if ch == "/" and nxt == "*":
+                in_block_comment = True
+                i += 2
+                continue
+            if ch in ("'", '"'):
+                quote = ch
+                i += 1
+                continue
+            if ch == "`":
+                template_expr_braces.append(None)
+                i += 1
+                continue
+            if template_expr_braces and template_expr_braces[-1] is not None:
+                if ch == "{":
+                    template_expr_braces[-1] += 1
+                elif ch == "}":
+                    if template_expr_braces[-1] == 0:
+                        template_expr_braces[-1] = None
+                    else:
+                        template_expr_braces[-1] -= 1
+            i += 1
+
+        # Unescaped single/double-quoted strings end at newline unless line-continued with `\`
+        if quote is not None and not raw.endswith("\\"):
+            quote = None
+
+    return results
+
+
 def _violations(path: Path) -> list[tuple[int, str]]:
-    lines = path.read_text(errors="ignore").splitlines()
+    source = path.read_text(errors="ignore")
     out: list[tuple[int, str]] = []
     code_seen = False
-    in_block_comment = False
     in_import = False
 
-    for lineno, raw in enumerate(lines, 1):
-        line = raw.strip()
-
+    for lineno, line, starts_in_non_code in _scan_lines(source):
+        if starts_in_non_code:
+            continue
         if in_import:
             if not _import_continues(line):
                 in_import = False
@@ -49,15 +142,7 @@ def _violations(path: Path) -> list[tuple[int, str]]:
             continue
         if lineno == 1 and line.startswith("#!"):
             continue
-        if in_block_comment:
-            if "*/" in line:
-                in_block_comment = False
-            continue
-        if line.startswith("/*"):
-            if "*/" not in line:
-                in_block_comment = True
-            continue
-        if line.startswith("//") or line in DIRECTIVES:
+        if line.startswith("/*") or line.startswith("//") or line in DIRECTIVES:
             continue
 
         if STATIC_IMPORT_RE.match(line):
