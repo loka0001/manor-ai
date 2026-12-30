@@ -142,7 +142,7 @@ def _violations(path: Path) -> list[tuple[int, str]]:
             continue
         if lineno == 1 and line.startswith("#!"):
             continue
-        if line.startswith("/*") or line.startswith("//") or line in DIRECTIVES:
+        if line.startswith(("/*", "//")) or line in DIRECTIVES:
             continue
 
         if STATIC_IMPORT_RE.match(line):
